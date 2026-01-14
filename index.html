@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Happy Makar Sankranti</title>
+
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: radial-gradient(circle at top, #ffd166, #fb8500);
+    font-family: system-ui, sans-serif;
+}
+
+canvas {
+    display: block;
+}
+
+/* Celebrate Button */
+#celebrateBtn {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 14px 30px;
+    font-size: 1.1rem;
+    border: none;
+    border-radius: 40px;
+    background: white;
+    color: #fb8500;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    z-index: 10;
+}
+
+/* Popup Message */
+#popup {
+    position: fixed;
+    top: 38%;
+    width: 100%;
+    text-align: center;
+    font-size: 3rem;
+    font-weight: bold;
+    color: white;
+    opacity: 0;
+    transform: scale(0.5);
+    pointer-events: none;
+    text-shadow: 0 5px 25px rgba(0,0,0,0.4);
+}
+</style>
+</head>
+
+<body>
+
+<button id="celebrateBtn">🎉 Celebrate Sankranti</button>
+<div id="popup"></div>
+<canvas id="c"></canvas>
+
+<!-- Sound -->
+<audio id="fireSound" preload="auto"
+src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_7c98efda32.mp3"></audio>
+
+<script>
+/* ================= PERSONALIZATION ================= */
+const senderName = "Vaibhav";
+
+/* ================= CORE ================= */
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+const popup = document.getElementById("popup");
+const fireSound = document.getElementById("fireSound");
+
+function resize() {
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+}
+addEventListener("resize", resize);
+resize();
+
+/* ================= 3D KITES ================= */
+class Kite {
+    constructor(x, y, z, color) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.color = color;
+        this.phase = Math.random() * Math.PI * 2;
+    }
+
+    project() {
+        const scale = 1 / this.z;
+        return {
+            x: this.x * scale + canvas.width / 2,
+            y: this.y * scale + canvas.height / 3,
+            s: scale
+        };
+    }
+
+    update() {
+        this.phase += 0.01;
+        this.y += Math.sin(this.phase) * 0.6;
+        this.x += Math.cos(this.phase * 0.7) * 0.4;
+        this.draw();
+    }
+
+    draw() {
+        const p = this.project();
+        const size = 60 * p.s;
+
+        // String
+        ctx.beginPath();
+        ctx.moveTo(p.x, canvas.height);
+        ctx.lineTo(p.x, p.y + size);
+        ctx.strokeStyle = "#222";
+        ctx.stroke();
+
+        // Kite
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x + size / 2, p.y + size);
+        ctx.lineTo(p.x, p.y + size * 2);
+        ctx.lineTo(p.x - size / 2, p.y + size);
+        ctx.closePath();
+        ctx.fillStyle = this.color;
+        ctx.fill();
+
+        // Tail
+        for (let i = 0; i < 7; i++) {
+            ctx.beginPath();
+            ctx.arc(
+                p.x + Math.sin(this.phase + i) * 10,
+                p.y + size * 2 + i * 14,
+                3 * p.s,
+                0,
+                Math.PI * 2
+            );
+            ctx.fillStyle = "#fff";
+            ctx.fill();
+        }
+    }
+}
+
+const kiteColors = ["#e63946", "#2a9d8f", "#ffd166", "#8338ec"];
+const kites = [];
+
+for (let i = 0; i < 6; i++) {
+    kites.push(new Kite(
+        (Math.random() - 0.5) * 800,
+        Math.random() * 300,
+        Math.random() * 0.6 + 0.4,
+        kiteColors[i % kiteColors.length]
+    ));
+}
+
+/* ================= FIREWORKS ================= */
+class Particle {
+    constructor(x, y, c) {
+        this.x = x;
+        this.y = y;
+        this.vx = (Math.random() - 0.5) * 9;
+        this.vy = (Math.random() - 0.5) * 9;
+        this.life = 90;
+        this.c = c;
+    }
+
+    update() {
+        this.vy += 0.06;
+        this.x += this.vx;
+        this.y += this.vy;
+        this.life--;
+    }
+
+    draw() {
+        ctx.globalAlpha = this.life / 90;
+        ctx.fillStyle = this.c;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+    }
+}
+
+let fireworks = [];
+
+function firework(x, y, count = 140) {
+    fireSound.currentTime = 0;
+    fireSound.play();
+    const colors = ["#ffbe0b", "#ff006e", "#8338ec", "#3a86ff"];
+    for (let i = 0; i < count; i++) {
+        fireworks.push(new Particle(x, y, colors[Math.random() * colors.length | 0]));
+    }
+}
+
+canvas.addEventListener("click", e => {
+    firework(e.clientX, e.clientY, 90);
+});
+
+/* ================= CELEBRATE ACTION ================= */
+document.getElementById("celebrateBtn").onclick = () => {
+    popup.innerText = `Wish you a Happy Makar Sankranti from ${senderName}`;
+
+    popup.style.transition = "0.8s";
+    popup.style.opacity = 1;
+    popup.style.transform = "scale(1)";
+
+    for (let i = 0; i < 9; i++) {
+        setTimeout(() => {
+            firework(
+                Math.random() * canvas.width,
+                Math.random() * canvas.height * 0.6,
+                220
+            );
+        }, i * 320);
+    }
+
+    setTimeout(() => {
+        popup.style.opacity = 0;
+        popup.style.transform = "scale(0.5)";
+    }, 4200);
+};
+
+/* ================= LOOP ================= */
+function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Sun glow
+    const glow = ctx.createRadialGradient(
+        canvas.width - 160, 120, 20,
+        canvas.width - 160, 120, 140
+    );
+    glow.addColorStop(0, "#fff5");
+    glow.addColorStop(1, "#ffd166");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(canvas.width - 160, 120, 140, 0, Math.PI * 2);
+    ctx.fill();
+
+    kites.forEach(k => k.update());
+
+    fireworks = fireworks.filter(p => p.life > 0);
+    fireworks.forEach(p => {
+        p.update();
+        p.draw();
+    });
+
+    requestAnimationFrame(animate);
+}
+animate();
+</script>
+
+<!--
+OPEN SOURCE – MIT STYLE
+Free to use, modify, share, and repost.
+Created for Makar Sankranti celebrations.
+-->
+</body>
+</html>
